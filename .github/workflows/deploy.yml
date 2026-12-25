@@ -3,6 +3,15 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      target:
+        description: Which production services to deploy
+        type: choice
+        options:
+          - all
+          - server
+        default: all
+        required: true
 permissions:
   contents: read
   actions: read
@@ -26,6 +35,7 @@ jobs:
       - id: diff
         env:
           EVENT: ${{ github.event_name }}
+          TARGET: ${{ inputs.target || 'all' }}
           GH_TOKEN: ${{ github.token }}
         run: |
           # Diff against the last successful release rather than the previous push:
@@ -39,18 +49,26 @@ jobs:
           assets=false
           client=false
           server=false
-          if [ "$EVENT" = workflow_dispatch ] || [ -z "$BEFORE" ]; then
+          if [ "$EVENT" = workflow_dispatch ]; then
+            if [ "$TARGET" = server ]; then
+              server=true
+            else
+              assets=true
+              client=true
+              server=true
+            fi
+          elif [ -z "$BEFORE" ]; then
             assets=true
             client=true
             server=true
           else
-            if git diff --quiet "$BEFORE" HEAD -- package.json bun.lock bunfig.toml patches packages/protocol packages/simulation .github/workflows/deploy.yml scripts/smoke-container.py; then
+            if git diff --quiet "$BEFORE" HEAD -- package.json bun.lock bunfig.toml patches packages/protocol packages/simulation scripts/smoke-container.py; then
               :
             else
               client=true
               server=true
             fi
-            if ! git diff --quiet "$BEFORE" HEAD -- packages/assets .github/workflows/deploy.yml; then
+            if ! git diff --quiet "$BEFORE" HEAD -- packages/assets; then
               assets=true
               client=true
             fi
