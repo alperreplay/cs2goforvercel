@@ -11,7 +11,7 @@ bun run test    # integration suites, including persistent rooms and bots
 
 GitHub Actions builds and smoke-tests the root `Dockerfile`, then publishes `ghcr.io/3kh0/cs2go/server:latest` and `sha-<commit>`. Once publication succeeds, independent matrix jobs request deployment of the na1 and na2 Docker Image applications through `https://deploy.3kh0.net`. Each application pulls the image without cloning the repository. Both currently use the `latest` tag.
 
-Configure these GitHub Actions repository secrets:
+Configure these GitHub Actions repository secrets before running a production deployment:
 
 - `COOLIFY_NA1_SERVER_WEBHOOK`: `https://deploy.3kh0.net/api/v1/deploy?uuid=dhrxnxtczsl4eanitbxwxl4x&force=false`.
 - `COOLIFY_TOKEN`: Deploy permission scoped to the frontend and na1 match server in their Coolify team. The frontend workflow shares this token.
@@ -19,6 +19,36 @@ Configure these GitHub Actions repository secrets:
 - `COOLIFY_NA2_TOKEN`: Deploy permission scoped to the na2 match server in its separate Coolify team.
 
 A failure requesting one server deployment does not cancel the other. A successful webhook means the deployment was queued; confirm rollout in Coolify. Redeploying a match server interrupts its active rooms. For rollback, select a known-good `sha-<commit>` tag and redeploy, then restore `latest` for automatic releases.
+
+To redeploy only the multiplayer servers, run the `deploy` workflow manually and choose the `server` target. This builds and publishes the server image, then requests rollout on both na1 and na2 without building or deploying the web client. The `all` target keeps the existing full-release behavior. A server deployment interrupts active rooms.
+
+## Run a private LAN server
+
+A player can host a private server on a PC for other devices on the same local network. The host needs Bun 1.5 and this repository checkout; run `bun install --frozen-lockfile` once from the repository root. Keep the game client on the same LAN and serve it over HTTP so browsers can connect to the host over `ws://`.
+
+1. Find the host PC's private IPv4 address (for example, `192.168.1.20`). On the host, start the match server with that exact client origin allowed:
+
+   ```sh
+   ALLOWED_ORIGINS=http://192.168.1.20:5173 bun run --cwd apps/server start
+   ```
+
+   In PowerShell:
+
+   ```powershell
+   $env:ALLOWED_ORIGINS = "http://192.168.1.20:5173"
+   bun run --cwd apps/server start
+   ```
+
+2. In a second terminal on the host, start the game client on the LAN interface:
+
+   ```sh
+   bun run --cwd apps/game dev -- --host 0.0.0.0
+   ```
+
+3. Allow inbound TCP ports `5173` (game client) and `3001` (match server) on the host firewall's **Private** network profile only. Do not configure router port forwarding for a LAN-only game.
+4. Other players on the same network open `http://192.168.1.20:5173`, choose **Online → Custom server**, and enter `192.168.1.20:3001` (or `ws://192.168.1.20:3001/ws`). The client accepts private IPv4 addresses as unencrypted WebSocket endpoints on an HTTP page. Confirm the server is reachable at `http://192.168.1.20:3001/healthz`.
+
+Replace the example address with the host's current LAN IP in both terminals and the browser URL. If the address changes, update `ALLOWED_ORIGINS` and reconnect clients. The server validates the browser origin exactly; it does not enable wildcard origins. The built-in na1/na2 servers remain available separately.
 
 ## Runtime configuration
 

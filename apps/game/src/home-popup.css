@@ -1,4 +1,5 @@
 #home-panel,
+#asset-start,
 .popup-overlay {
   position: fixed;
   pointer-events: auto;
@@ -16,13 +17,19 @@
     opacity: 0;
   }
 }
+#asset-start {
+  background: #1c2623;
+  backdrop-filter: none;
+}
 #home-panel.hidden,
+#asset-start.hidden,
 .popup-overlay.hidden {
   opacity: 0;
   pointer-events: none;
 }
 @media (prefers-reduced-motion: reduce) {
   #home-panel,
+  #asset-start,
   .popup-overlay {
     transition: none;
   }
@@ -50,6 +57,19 @@
   font-size: 18px;
   line-height: 1.4;
   color: #ccc;
+}
+#asset-start .home-popup {
+  max-height: min(80vh, 560px);
+  overflow-y: auto;
+}
+#asset-start code {
+  color: #eee;
+  font:
+    600 0.9em "Stratum2 Mono",
+    monospace;
+}
+#asset-start-status:empty {
+  display: none;
 }
 #home-panel .home-panel-lead {
   font-size: 18px;

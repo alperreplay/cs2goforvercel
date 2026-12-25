@@ -1,6 +1,21 @@
 const STORAGE_KEY = "cs2go-custom-servers";
 const CUSTOM = "custom";
 
+function isPrivateIpv4(host: string) {
+  const octets = host.split(".").map(Number);
+  if (
+    octets.length !== 4 ||
+    octets.some((octet) => !Number.isInteger(octet) || octet < 0 || octet > 255)
+  )
+    return false;
+  const [first, second] = octets;
+  return (
+    first === 10 ||
+    (first === 192 && second === 168) ||
+    (first === 172 && second >= 16 && second <= 31)
+  );
+}
+
 /** Accepts `host`, `host:port`, `http(s)://host` or `ws(s)://host/path` and
  * returns the WebSocket endpoint, or an error message for the player. */
 export function normalizeServer(
@@ -10,7 +25,8 @@ export function normalizeServer(
   let text = input.trim();
   if (!text) return { error: "Enter a server address." };
   if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) {
-    const local = /^(localhost|127\.|\[::1\])/i.test(text);
+    const host = text.split(/[/:]/, 1)[0];
+    const local = /^(localhost|127\.|\[::1\])/i.test(text) || (!secure && isPrivateIpv4(host));
     text = `${local ? "ws" : "wss"}://${text}`;
   }
   let url: URL;
