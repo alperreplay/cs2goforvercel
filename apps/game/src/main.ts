@@ -21,7 +21,7 @@ if (!mobile) {
     <section id="asset-start" role="dialog" aria-modal="true" aria-labelledby="asset-start-title">
       <div class="home-popup">
         <h2 id="asset-start-title">CHOOSE GAME FILES</h2>
-        <p>Select the folder containing extracted web assets such as <code>models</code>, <code>audio</code>, and <code>icons</code>. The folder is read locally in this browser and is never uploaded.</p>
+        <p>The folder name does not matter. Select its top-level folder; nested web assets such as <code>models/maps/dust2-nav.json</code>, <code>audio</code>, and <code>icons</code> are read locally in this browser and never uploaded.</p>
         <p>Multiplayer still connects to the game&apos;s match servers. A Windows <code>.exe</code> or packed Steam <code>.vpk</code> folder cannot be run directly by a browser.</p>
         <input id="asset-folder" type="file" webkitdirectory multiple hidden aria-label="Choose game asset folder">
         <p id="asset-start-status" role="status" aria-live="polite"></p>
